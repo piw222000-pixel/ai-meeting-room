@@ -349,9 +349,11 @@
     .bubble {
       background: var(--surface);
       border: 1px solid var(--border);
-      border-radius: 16px;
+      border-radius: 14px;
       border-top-left-radius: 4px;
-      padding: 11px 14px;
+      padding: 9px 12px;
+      font-size: 13.5px;
+      line-height: 1.5;
       white-space: pre-wrap;
       word-break: break-word;
       box-shadow: var(--shadow);
@@ -507,6 +509,28 @@
       outline: none;
     }
 
+    .key-row {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+    }
+
+    .key-row .text-input {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .btn-eye {
+      min-width: 52px;
+      min-height: 52px;
+      padding: 0 10px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      font-size: 16px;
+      cursor: pointer;
+    }
+
     .text-input:focus {
       border-color: var(--primary);
     }
@@ -598,7 +622,10 @@
             <option value="claude">Claude</option>
           </select>
         </div>
-        <input type="password" class="text-input" id="key_pickle" placeholder="피클에 사용할 API 키 입력" autocomplete="off" />
+        <div class="key-row">
+          <input type="password" class="text-input" id="key_pickle" placeholder="피클에 사용할 API 키 입력" autocomplete="off" />
+          <button type="button" class="btn-eye" data-toggle-key="key_pickle" aria-label="키 보기">👁️</button>
+        </div>
       </div>
 
       <div class="field-card">
@@ -606,7 +633,10 @@
           <span>⚡ 제미나이 (빠른 실무자)</span>
           <span class="notice">gemini-3.5-flash-lite</span>
         </div>
-        <input type="password" class="text-input" id="key_gemini" placeholder="Google Gemini API 키 (AIza...)" autocomplete="off" />
+        <div class="key-row">
+          <input type="password" class="text-input" id="key_gemini" placeholder="Google Gemini API 키 (AIza...)" autocomplete="off" />
+          <button type="button" class="btn-eye" data-toggle-key="key_gemini" aria-label="키 보기">👁️</button>
+        </div>
       </div>
 
       <div class="field-card">
@@ -614,7 +644,10 @@
           <span>🧠 뮤즈 / 클로드 (신중한 분석가)</span>
           <span class="notice">claude-sonnet-4-20250514</span>
         </div>
-        <input type="password" class="text-input" id="key_muse" placeholder="Anthropic API 키 (sk-ant-...)" autocomplete="off" />
+        <div class="key-row">
+          <input type="password" class="text-input" id="key_muse" placeholder="Anthropic API 키 (sk-ant-...)" autocomplete="off" />
+          <button type="button" class="btn-eye" data-toggle-key="key_muse" aria-label="키 보기">👁️</button>
+        </div>
       </div>
 
       <div class="field-card">
@@ -622,7 +655,10 @@
           <span>💻 챗GPT (코딩 담당)</span>
           <span class="notice">gpt-4o-mini</span>
         </div>
-        <input type="password" class="text-input" id="key_chatgpt" placeholder="OpenAI API 키 (sk-...)" autocomplete="off" />
+        <div class="key-row">
+          <input type="password" class="text-input" id="key_chatgpt" placeholder="OpenAI API 키 (sk-...)" autocomplete="off" />
+          <button type="button" class="btn-eye" data-toggle-key="key_chatgpt" aria-label="키 보기">👁️</button>
+        </div>
       </div>
 
       <div class="field-card">
@@ -1175,6 +1211,16 @@
     }
 
     // Event bindings
+    document.querySelectorAll("[data-toggle-key]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const input = document.getElementById(btn.dataset.toggleKey);
+        if (!input) return;
+        const show = input.type === "password";
+        input.type = show ? "text" : "password";
+        btn.textContent = show ? "🙈" : "👁️";
+      });
+    });
+
     document.getElementById("btnKeys").addEventListener("click", openKeysModal);
     document.getElementById("closeKeysModal").addEventListener("click", closeKeysModal);
     document.getElementById("btnSaveKeys").addEventListener("click", () => {
