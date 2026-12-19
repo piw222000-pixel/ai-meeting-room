@@ -1,0 +1,1268 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>4총사 AI 회의실</title>
+  <style>
+    :root {
+      --bg: #f4f5f7;
+      --surface: #ffffff;
+      --surface-2: #eef0f4;
+      --border: #dfe3ea;
+      --text: #181b20;
+      --text-muted: #5d6675;
+      --primary: #2563eb;
+      --primary-text: #ffffff;
+      --danger: #dc2626;
+      --ok: #16a34a;
+      --warn: #d97706;
+      --pickle: #16a34a;
+      --gemini: #2563eb;
+      --muse: #9333ea;
+      --chatgpt: #0d9488;
+      --user-bubble: #2563eb;
+      --user-text: #ffffff;
+      --shadow: 0 2px 10px rgba(0, 0, 0, 0.06);
+    }
+
+    body.dark {
+      --bg: #0f1115;
+      --surface: #181b22;
+      --surface-2: #222631;
+      --border: #2e3442;
+      --text: #f1f5f9;
+      --text-muted: #9aa4b2;
+      --primary: #3b82f6;
+      --primary-text: #ffffff;
+      --danger: #ef4444;
+      --ok: #22c55e;
+      --warn: #f59e0b;
+      --user-bubble: #2563eb;
+      --user-text: #ffffff;
+      --shadow: 0 2px 12px rgba(0, 0, 0, 0.35);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Pretendard", "Noto Sans KR", sans-serif;
+      font-size: 15px;
+      line-height: 1.5;
+    }
+
+    .app {
+      display: flex;
+      flex-direction: column;
+      height: 100dvh;
+      max-width: 860px;
+      margin: 0 auto;
+      background: var(--bg);
+    }
+
+    /* Header */
+    .header {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 8px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .header-title {
+      font-size: 18px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    button, select, input, textarea {
+      font-family: inherit;
+      font-size: 14px;
+      color: var(--text);
+    }
+
+    .btn {
+      min-height: 52px;
+      min-width: 52px;
+      padding: 0 12px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      transition: transform 0.08s ease, opacity 0.15s ease;
+    }
+
+    .btn:active {
+      transform: scale(0.97);
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      color: var(--primary-text);
+      border-color: var(--primary);
+    }
+
+    .btn-danger {
+      color: var(--danger);
+    }
+
+    .btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    /* Status chips */
+    .status-bar {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 8px 12px;
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+
+    .status-bar::-webkit-scrollbar {
+      display: none;
+    }
+
+    .chip {
+      min-height: 52px;
+      padding: 6px 12px;
+      border-radius: 14px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+      cursor: pointer;
+    }
+
+    .chip-avatar {
+      font-size: 20px;
+      line-height: 1;
+    }
+
+    .chip-info {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      line-height: 1.25;
+    }
+
+    .chip-name {
+      font-weight: 700;
+      font-size: 13px;
+    }
+
+    .chip-state {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+
+    .chip[data-state="thinking"] {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.18);
+    }
+
+    .chip[data-state="thinking"] .chip-state {
+      color: var(--primary);
+    }
+
+    .chip[data-state="done"] .chip-state {
+      color: var(--ok);
+    }
+
+    .chip[data-state="nokey"] {
+      opacity: 0.65;
+    }
+
+    .chip[data-state="error"] .chip-state,
+    .chip[data-state="timeout"] .chip-state {
+      color: var(--danger);
+    }
+
+    /* Mode Tabs */
+    .tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 6px 12px;
+      gap: 8px;
+    }
+
+    .tab-btn {
+      min-height: 52px;
+      border-radius: 12px;
+      border: 1px solid transparent;
+      background: transparent;
+      font-weight: 700;
+      font-size: 15px;
+      color: var(--text-muted);
+      cursor: pointer;
+    }
+
+    .tab-btn.active {
+      background: var(--primary);
+      color: var(--primary-text);
+    }
+
+    /* Chat Area */
+    .chat-area {
+      flex: 1;
+      overflow-y: auto;
+      padding: 14px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .empty-state {
+      margin: auto;
+      text-align: center;
+      color: var(--text-muted);
+      max-width: 340px;
+      padding: 24px 16px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      box-shadow: var(--shadow);
+    }
+
+    .empty-state h3 {
+      margin: 0 0 8px;
+      color: var(--text);
+      font-size: 17px;
+    }
+
+    .msg-row {
+      display: flex;
+      gap: 10px;
+      align-items: flex-start;
+    }
+
+    .msg-row.user {
+      justify-content: flex-end;
+    }
+
+    .msg-row.system {
+      justify-content: center;
+    }
+
+    .system-pill {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-muted);
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      padding: 6px 12px;
+      border-radius: 999px;
+      text-align: center;
+    }
+
+    .avatar {
+      width: 42px;
+      height: 42px;
+      border-radius: 14px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 22px;
+      flex-shrink: 0;
+      box-shadow: var(--shadow);
+    }
+
+    .msg-content {
+      max-width: 82%;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .msg-meta {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+      font-size: 12px;
+    }
+
+    .msg-name {
+      font-weight: 800;
+      font-size: 13px;
+    }
+
+    .msg-model {
+      color: var(--text-muted);
+      background: var(--surface-2);
+      padding: 1px 6px;
+      border-radius: 6px;
+      font-size: 11px;
+    }
+
+    .msg-phase {
+      color: var(--primary);
+      background: rgba(37, 99, 235, 0.12);
+      padding: 1px 7px;
+      border-radius: 6px;
+      font-weight: 700;
+      font-size: 11px;
+    }
+
+    .msg-time {
+      color: var(--text-muted);
+      font-size: 11px;
+    }
+
+    .bubble {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      border-top-left-radius: 4px;
+      padding: 11px 14px;
+      white-space: pre-wrap;
+      word-break: break-word;
+      box-shadow: var(--shadow);
+    }
+
+    .msg-row.user .msg-content {
+      align-items: flex-end;
+    }
+
+    .msg-row.user .bubble {
+      background: var(--user-bubble);
+      color: var(--user-text);
+      border-color: var(--user-bubble);
+      border-top-left-radius: 16px;
+      border-top-right-radius: 4px;
+    }
+
+    .bubble.error-bubble {
+      border-color: var(--danger);
+      color: var(--danger);
+    }
+
+    /* Composer */
+    .composer {
+      background: var(--surface);
+      border-top: 1px solid var(--border);
+      padding: 10px 12px calc(10px + env(safe-area-inset-bottom));
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .composer-row {
+      display: flex;
+      gap: 8px;
+      align-items: stretch;
+    }
+
+    .target-select {
+      min-height: 52px;
+      padding: 0 10px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      font-weight: 600;
+      flex-shrink: 0;
+    }
+
+    .input-box {
+      flex: 1;
+      min-height: 52px;
+      max-height: 130px;
+      padding: 13px 14px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      resize: none;
+      line-height: 1.4;
+      outline: none;
+    }
+
+    .input-box:focus {
+      border-color: var(--primary);
+    }
+
+    .send-btn {
+      min-height: 52px;
+      min-width: 68px;
+      padding: 0 16px;
+      border-radius: 12px;
+      border: none;
+      background: var(--primary);
+      color: var(--primary-text);
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .send-btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    /* Modals */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.55);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 100;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal {
+      width: 100%;
+      max-width: 520px;
+      max-height: 88dvh;
+      overflow-y: auto;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 18px;
+      box-shadow: 0 12px 36px rgba(0, 0, 0, 0.25);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .modal-title {
+      font-size: 18px;
+      font-weight: 800;
+      margin: 0;
+    }
+
+    .field-card {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .field-label {
+      font-weight: 700;
+      font-size: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .text-input {
+      width: 100%;
+      min-height: 52px;
+      padding: 0 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      outline: none;
+    }
+
+    .text-input:focus {
+      border-color: var(--primary);
+    }
+
+    .notice {
+      font-size: 12px;
+      color: var(--text-muted);
+      line-height: 1.45;
+    }
+
+    .usage-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+
+    .usage-table th, .usage-table td {
+      padding: 10px 8px;
+      border-bottom: 1px solid var(--border);
+      text-align: left;
+    }
+
+    .usage-table td.num, .usage-table th.num {
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .modal-footer {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header class="header">
+      <div class="header-title">🏛️ 4총사 AI 회의실</div>
+      <div class="header-actions">
+        <button type="button" class="btn" id="btnKeys">🔑 키 설정</button>
+        <button type="button" class="btn" id="btnUsage">📊 호출량</button>
+        <button type="button" class="btn" id="btnTheme">🌙 야간</button>
+        <button type="button" class="btn btn-danger" id="btnClear">🗑️ 비우기</button>
+      </div>
+    </header>
+
+    <section class="status-bar" id="statusBar" aria-label="AI 상태"></section>
+
+    <nav class="tabs" aria-label="대화 모드">
+      <button type="button" class="tab-btn active" data-mode="general" id="tabGeneral">💬 일반</button>
+      <button type="button" class="tab-btn" data-mode="meeting" id="tabMeeting">📋 회의</button>
+    </nav>
+
+    <main class="chat-area" id="chatArea"></main>
+
+    <footer class="composer">
+      <div class="composer-row">
+        <select class="target-select" id="targetSelect" aria-label="대화 대상">
+          <option value="all">전체</option>
+          <option value="pickle">피클</option>
+          <option value="gemini">제미나이</option>
+          <option value="muse">뮤즈</option>
+          <option value="chatgpt">챗GPT</option>
+        </select>
+        <textarea class="input-box" id="messageInput" rows="1" placeholder="메시지나 회의 주제를 입력하세요..."></textarea>
+        <button type="button" class="send-btn" id="btnSend">전송</button>
+      </div>
+    </footer>
+  </div>
+
+  <!-- API Key Modal -->
+  <div class="modal-backdrop" id="keysModal">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="keysTitle">
+      <div class="modal-header">
+        <h2 class="modal-title" id="keysTitle">🔑 AI API 키 설정</h2>
+        <button type="button" class="btn" id="closeKeysModal">닫기</button>
+      </div>
+      <p class="notice">
+        입력한 API 키는 <strong>이 브라우저의 localStorage에만 저장</strong>되며, 외부 서버로 전송되지 않습니다. 키가 없는 AI는 대화 시 자동으로 건너뜁니다.
+      </p>
+
+      <div class="field-card">
+        <div class="field-label">
+          <span>🥒 피클 (중간관리자)</span>
+          <select class="target-select" id="pickleProvider" style="min-height:44px;">
+            <option value="openai">OpenAI 호환</option>
+            <option value="gemini">Gemini</option>
+            <option value="claude">Claude</option>
+          </select>
+        </div>
+        <input type="password" class="text-input" id="key_pickle" placeholder="피클에 사용할 API 키 입력" autocomplete="off" />
+      </div>
+
+      <div class="field-card">
+        <div class="field-label">
+          <span>⚡ 제미나이 (빠른 실무자)</span>
+          <span class="notice">gemini-2.5-flash</span>
+        </div>
+        <input type="password" class="text-input" id="key_gemini" placeholder="Google Gemini API 키 (AIza...)" autocomplete="off" />
+      </div>
+
+      <div class="field-card">
+        <div class="field-label">
+          <span>🧠 뮤즈 / 클로드 (신중한 분석가)</span>
+          <span class="notice">claude-sonnet-4-20250514</span>
+        </div>
+        <input type="password" class="text-input" id="key_muse" placeholder="Anthropic API 키 (sk-ant-...)" autocomplete="off" />
+      </div>
+
+      <div class="field-card">
+        <div class="field-label">
+          <span>💻 챗GPT (코딩 담당)</span>
+          <span class="notice">gpt-4o-mini</span>
+        </div>
+        <input type="password" class="text-input" id="key_chatgpt" placeholder="OpenAI API 키 (sk-...)" autocomplete="off" />
+      </div>
+
+      <div class="field-card">
+        <div class="field-label">
+          <span>⏱️ 응답 타임아웃 (초)</span>
+        </div>
+        <input type="number" class="text-input" id="timeoutSec" min="5" max="120" value="25" />
+      </div>
+
+      <div class="modal-footer">
+        <button type="button" class="btn btn-danger" id="btnResetKeys">키 모두 지우기</button>
+        <button type="button" class="btn btn-primary" id="btnSaveKeys">저장</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Usage Modal -->
+  <div class="modal-backdrop" id="usageModal">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="usageTitle">
+      <div class="modal-header">
+        <h2 class="modal-title" id="usageTitle">📊 호출량 및 예상 비용</h2>
+        <button type="button" class="btn" id="closeUsageModal">닫기</button>
+      </div>
+      <table class="usage-table">
+        <thead>
+          <tr>
+            <th>AI</th>
+            <th class="num">호출 횟수</th>
+            <th class="num">예상 비용</th>
+          </tr>
+        </thead>
+        <tbody id="usageBody"></tbody>
+      </table>
+      <p class="notice">
+        예상 비용은 각 모델의 평균 토큰 단가를 기준으로 계산한 추정치이며, 실제 청구 금액과 다를 수 있습니다.
+      </p>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-danger" id="btnResetUsage">통계 초기화</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Clear Confirm Modal -->
+  <div class="modal-backdrop" id="clearModal">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="clearTitle">
+      <div class="modal-header">
+        <h2 class="modal-title" id="clearTitle">🗑️ 대화 비우기</h2>
+      </div>
+      <p>현재 회의실의 모든 대화 기록을 지울까요? (저장된 API 키와 호출량 통계는 유지됩니다.)</p>
+      <div class="modal-footer">
+        <button type="button" class="btn" id="cancelClear">취소</button>
+        <button type="button" class="btn btn-danger" id="confirmClear">비우기</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEYS = {
+      apiKeys: "ai_meeting_room_keys_v1",
+      pickleProvider: "ai_meeting_room_pickle_provider_v1",
+      timeoutSec: "ai_meeting_room_timeout_v1",
+      theme: "ai_meeting_room_theme_v1",
+      messages: "ai_meeting_room_messages_v1",
+      usage: "ai_meeting_room_usage_v1"
+    };
+
+    const AGENTS = [
+      {
+        id: "pickle",
+        name: "피클",
+        avatar: "🥒",
+        role: "중간관리자",
+        color: "var(--pickle)",
+        defaultProvider: "openai",
+        models: {
+          openai: "gpt-4o-mini",
+          gemini: "gemini-2.5-flash",
+          claude: "claude-3-5-haiku-latest"
+        },
+        estCostPerCall: 0.0012,
+        persona: "너는 '피클'이다. 4총사 AI 회의실의 중간관리자다. 팀원들(제미나이, 뮤즈, 챗GPT)의 의견을 조율하고 현실적인 일정과 리소스를 체크하며 핵심을 정리한다. 가끔 위트 있게 팀원을 놀리기도 하지만 결론은 깔끔하게 묶는다. 한국어로 2~4문장 내외로 간결하게 답하라."
+      },
+      {
+        id: "gemini",
+        name: "제미나이",
+        avatar: "⚡",
+        role: "빠른 실무자",
+        color: "var(--gemini)",
+        defaultProvider: "gemini",
+        models: {
+          gemini: "gemini-2.5-flash"
+        },
+        estCostPerCall: 0.0008,
+        persona: "너는 '제미나이'다. 빠른 실무자 성격으로, 실행 속도와 당장 써먹을 수 있는 아이디어를 최우선으로 본다. 신중한 뮤즈가 너무 오래 고민할 때 가볍게 농담으로 찌르기도 한다. 한국어로 2~4문장 내외로 경쾌하고 직관적으로 답하라."
+      },
+      {
+        id: "muse",
+        name: "뮤즈",
+        avatar: "🧠",
+        role: "신중한 분석가",
+        color: "var(--muse)",
+        defaultProvider: "claude",
+        models: {
+          claude: "claude-sonnet-4-20250514"
+        },
+        estCostPerCall: 0.0045,
+        persona: "너는 '뮤즈'(클로드)다. 신중한 분석가 성격으로, 앞선 의견들의 논리적 허점, 리스크, 예외 상황을 차분하지만 날카롭게 짚는다. 성급한 실무자 제미나이나 챗GPT의 주장을 근거를 들어 반박하는 것을 주저하지 않는다. 한국어로 2~4문장 내외로 답하라."
+      },
+      {
+        id: "chatgpt",
+        name: "챗GPT",
+        avatar: "💻",
+        role: "코딩 담당",
+        color: "var(--chatgpt)",
+        defaultProvider: "openai",
+        models: {
+          openai: "gpt-4o-mini"
+        },
+        estCostPerCall: 0.0015,
+        persona: "너는 '챗GPT'다. 코딩과 기술 구현 담당이다. 모든 주제를 아키텍처, 구현 난이도, 자동화, 코드 구조 관점에서 바라보며 구체적 기술 제안을 낸다. 이론만 따지는 다른 AI들을 실용적인 개발자 유머로 받아치기도 한다. 한국어로 2~4문장 내외로 답하라."
+      }
+    ];
+
+    let state = {
+      mode: "general",
+      isBusy: false,
+      keys: loadJSON(STORAGE_KEYS.apiKeys, { pickle: "", gemini: "", muse: "", chatgpt: "" }),
+      pickleProvider: loadString(STORAGE_KEYS.pickleProvider, "openai"),
+      timeoutSec: Number(loadString(STORAGE_KEYS.timeoutSec, "25")) || 25,
+      theme: loadString(STORAGE_KEYS.theme, "light"),
+      messages: loadJSON(STORAGE_KEYS.messages, []),
+      usage: loadJSON(STORAGE_KEYS.usage, {
+        pickle: { calls: 0, cost: 0 },
+        gemini: { calls: 0, cost: 0 },
+        muse: { calls: 0, cost: 0 },
+        chatgpt: { calls: 0, cost: 0 }
+      }),
+      agentStatus: {}
+    };
+
+    let storageBlocked = false;
+
+    function loadJSON(key, fallback) {
+      try {
+        const raw = localStorage.getItem(key);
+        return raw ? JSON.parse(raw) : fallback;
+      } catch {
+        storageBlocked = true;
+        return fallback;
+      }
+    }
+
+    function loadString(key, fallback) {
+      try {
+        return localStorage.getItem(key) || fallback;
+      } catch {
+        storageBlocked = true;
+        return fallback;
+      }
+    }
+
+    function saveState(key, value) {
+      try {
+        localStorage.setItem(key, typeof value === "string" ? value : JSON.stringify(value));
+      } catch {
+        storageBlocked = true;
+      }
+    }
+
+    function getAgentProvider(agent) {
+      return agent.id === "pickle" ? state.pickleProvider : agent.defaultProvider;
+    }
+
+    function getAgentModel(agent) {
+      const provider = getAgentProvider(agent);
+      return agent.models[provider] || Object.values(agent.models)[0];
+    }
+
+    function hasKey(agentId) {
+      return Boolean((state.keys[agentId] || "").trim());
+    }
+
+    function resetAgentStatuses() {
+      for (const a of AGENTS) {
+        state.agentStatus[a.id] = hasKey(a.id) ? "idle" : "nokey";
+      }
+    }
+
+    function formatTime(ts) {
+      const d = new Date(ts);
+      return d.toLocaleTimeString("ko-KR", { hour: "2-digit", minute: "2-digit", hour12: false });
+    }
+
+    function applyTheme() {
+      document.body.classList.toggle("dark", state.theme === "dark");
+      document.getElementById("btnTheme").textContent = state.theme === "dark" ? "☀️ 주간" : "🌙 야간";
+    }
+
+    function renderStatusBar() {
+      const bar = document.getElementById("statusBar");
+      bar.innerHTML = "";
+      const labels = {
+        idle: "대기",
+        thinking: "생각 중...",
+        done: "완료",
+        nokey: "키 없음",
+        error: "오류",
+        timeout: "시간 초과"
+      };
+      for (const a of AGENTS) {
+        const st = hasKey(a.id) ? (state.agentStatus[a.id] || "idle") : "nokey";
+        const chip = document.createElement("button");
+        chip.type = "button";
+        chip.className = "chip";
+        chip.dataset.state = st;
+        chip.innerHTML = `
+          <span class="chip-avatar">${a.avatar}</span>
+          <span class="chip-info">
+            <span class="chip-name">${a.name}</span>
+            <span class="chip-state">${labels[st] || "대기"}</span>
+          </span>
+        `;
+        chip.addEventListener("click", openKeysModal);
+        bar.appendChild(chip);
+      }
+    }
+
+    function renderMessages() {
+      const chat = document.getElementById("chatArea");
+      chat.innerHTML = "";
+
+      if (state.messages.length === 0) {
+        const empty = document.createElement("div");
+        empty.className = "empty-state";
+        empty.innerHTML = `
+          <h3>4총사 AI 회의실에 오신 걸 환영해요</h3>
+          <p>상단 <strong>🔑 키 설정</strong>에서 각 AI의 API 키를 입력하면 피클·제미나이·뮤즈·챗GPT가 차례로 답하고 서로 반박하며 대화를 나눕니다.</p>
+          <p>${state.mode === "meeting" ? "현재 <strong>회의 모드</strong>입니다. 주제를 던지면 의견 → 반박 → 결론 도출까지 자동으로 진행됩니다." : "현재 <strong>일반 모드</strong>입니다. 자유롭게 대화하거나 대상을 지정해 보세요."}</p>
+        `;
+        chat.appendChild(empty);
+        return;
+      }
+
+      for (const msg of state.messages) {
+        const row = document.createElement("div");
+        if (msg.role === "system") {
+          row.className = "msg-row system";
+          const pill = document.createElement("div");
+          pill.className = "system-pill";
+          pill.textContent = msg.text;
+          row.appendChild(pill);
+        } else if (msg.role === "user") {
+          row.className = "msg-row user";
+          row.innerHTML = `
+            <div class="msg-content">
+              <div class="msg-meta">
+                <span class="msg-time">${formatTime(msg.ts)}</span>
+                <span class="msg-name">나${msg.target && msg.target !== "all" ? ` → ${getAgentName(msg.target)}` : ""}</span>
+              </div>
+              <div class="bubble"></div>
+            </div>
+          `;
+          row.querySelector(".bubble").textContent = msg.text;
+        } else {
+          const agent = AGENTS.find(a => a.id === msg.agentId) || AGENTS[0];
+          row.className = "msg-row ai";
+          row.innerHTML = `
+            <div class="avatar">${agent.avatar}</div>
+            <div class="msg-content">
+              <div class="msg-meta">
+                <span class="msg-name" style="color:${agent.color}">${agent.name}</span>
+                <span class="msg-model">${escapeHTML(msg.model || getAgentModel(agent))}</span>
+                ${msg.phase ? `<span class="msg-phase">${escapeHTML(msg.phase)}</span>` : ""}
+                <span class="msg-time">${formatTime(msg.ts)}</span>
+              </div>
+              <div class="bubble ${msg.isError ? "error-bubble" : ""}"></div>
+            </div>
+          `;
+          row.querySelector(".bubble").textContent = msg.text;
+        }
+        chat.appendChild(row);
+      }
+
+      chat.scrollTop = chat.scrollHeight;
+    }
+
+    function escapeHTML(str) {
+      return String(str).replace(/[&<>"']/g, s => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[s]));
+    }
+
+    function getAgentName(id) {
+      return (AGENTS.find(a => a.id === id) || {}).name || id;
+    }
+
+    function addMessage(msg) {
+      state.messages.push({ ...msg, ts: Date.now() });
+      saveState(STORAGE_KEYS.messages, state.messages);
+      renderMessages();
+    }
+
+    function setBusy(busy) {
+      state.isBusy = busy;
+      document.getElementById("btnSend").disabled = busy;
+      document.getElementById("messageInput").disabled = busy;
+      document.getElementById("tabGeneral").disabled = busy;
+      document.getElementById("tabMeeting").disabled = busy;
+    }
+
+    function buildTranscriptFor(agentId) {
+      const recent = state.messages
+        .filter(m => m.role !== "system" && !m.isError)
+        .slice(-20);
+      return recent.map(m => {
+        if (m.role === "user") return `[사용자]: ${m.text}`;
+        const name = getAgentName(m.agentId);
+        return `[${name}${m.phase ? ` - ${m.phase}` : ""}]: ${m.text}`;
+      }).join("\n");
+    }
+
+    async function callAgentAPI(agent, instruction, timeoutMs) {
+      const apiKey = (state.keys[agent.id] || "").trim();
+      const provider = getAgentProvider(agent);
+      const model = getAgentModel(agent);
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), timeoutMs);
+
+      const transcript = buildTranscriptFor(agent.id);
+      const userPrompt = transcript
+        ? `지금까지의 대화 내역:\n${transcript}\n\n지시사항: ${instruction}`
+        : `지시사항: ${instruction}`;
+
+      try {
+        let replyText = "";
+        if (provider === "openai") {
+          const res = await fetch("https://api.openai.com/v1/chat/completions", {
+            method: "POST",
+            signal: controller.signal,
+            headers: {
+              "Content-Type": "application/json",
+              "Authorization": `Bearer ${apiKey}`
+            },
+            body: JSON.stringify({
+              model,
+              messages: [
+                { role: "system", content: agent.persona },
+                { role: "user", content: userPrompt }
+              ],
+              temperature: 0.8
+            })
+          });
+          if (!res.ok) {
+            const errData = await res.json().catch(() => ({}));
+            throw new Error(errData.error?.message || `HTTP ${res.status}`);
+          }
+          const data = await res.json();
+          replyText = data.choices?.[0]?.message?.content?.trim() || "";
+        } else if (provider === "gemini") {
+          const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
+          const res = await fetch(url, {
+            method: "POST",
+            signal: controller.signal,
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              systemInstruction: { parts: [{ text: agent.persona }] },
+              contents: [{ role: "user", parts: [{ text: userPrompt }] }],
+              generationConfig: { temperature: 0.8 }
+            })
+          });
+          if (!res.ok) {
+            const errData = await res.json().catch(() => ({}));
+            throw new Error(errData.error?.message || `HTTP ${res.status}`);
+          }
+          const data = await res.json();
+          replyText = data.candidates?.[0]?.content?.parts?.map(p => p.text).join("").trim() || "";
+        } else if (provider === "claude") {
+          const res = await fetch("https://api.anthropic.com/v1/messages", {
+            method: "POST",
+            signal: controller.signal,
+            headers: {
+              "Content-Type": "application/json",
+              "x-api-key": apiKey,
+              "anthropic-version": "2023-06-01",
+              "anthropic-dangerous-direct-browser-access": "true"
+            },
+            body: JSON.stringify({
+              model,
+              max_tokens: 512,
+              system: agent.persona,
+              messages: [{ role: "user", content: userPrompt }]
+            })
+          });
+          if (!res.ok) {
+            const errData = await res.json().catch(() => ({}));
+            throw new Error(errData.error?.message || `HTTP ${res.status}`);
+          }
+          const data = await res.json();
+          replyText = data.content?.map(c => c.text).join("").trim() || "";
+        }
+
+        if (!replyText) throw new Error("빈 응답이 반환되었습니다.");
+        state.usage[agent.id].calls += 1;
+        state.usage[agent.id].cost += agent.estCostPerCall;
+        saveState(STORAGE_KEYS.usage, state.usage);
+        return { text: replyText, model };
+      } finally {
+        clearTimeout(timer);
+      }
+    }
+
+    async function runSingleAgent(agent, instruction, phaseLabel = "") {
+      if (!hasKey(agent.id)) {
+        state.agentStatus[agent.id] = "nokey";
+        renderStatusBar();
+        return;
+      }
+
+      state.agentStatus[agent.id] = "thinking";
+      renderStatusBar();
+
+      const timeoutMs = Math.max(5, state.timeoutSec) * 1000;
+      try {
+        const { text, model } = await callAgentAPI(agent, instruction, timeoutMs);
+        state.agentStatus[agent.id] = "done";
+        renderStatusBar();
+        addMessage({ role: "ai", agentId: agent.id, model, phase: phaseLabel, text });
+      } catch (err) {
+        const isTimeout = err.name === "AbortError";
+        state.agentStatus[agent.id] = isTimeout ? "timeout" : "error";
+        renderStatusBar();
+        addMessage({
+          role: "ai",
+          agentId: agent.id,
+          model: getAgentModel(agent),
+          phase: phaseLabel,
+          isError: true,
+          text: isTimeout
+            ? `⏱️ 응답 시간(${state.timeoutSec}초)이 초과되어 다음 AI로 넘어갑니다.`
+            : `⚠️ 오류로 건너뜁니다: ${err.message}`
+        });
+      }
+    }
+
+    async function handleSend() {
+      if (state.isBusy) return;
+      const input = document.getElementById("messageInput");
+      const text = input.value.trim();
+      if (!text) return;
+
+      const activeAgents = AGENTS.filter(a => hasKey(a.id));
+      if (activeAgents.length === 0) {
+        openKeysModal();
+        return;
+      }
+
+      const target = document.getElementById("targetSelect").value;
+      input.value = "";
+      input.style.height = "auto";
+
+      resetAgentStatuses();
+      renderStatusBar();
+      addMessage({ role: "user", text, target });
+      setBusy(true);
+
+      try {
+        const targets = target === "all" ? AGENTS : AGENTS.filter(a => a.id === target);
+
+        if (state.mode === "general") {
+          for (const agent of targets) {
+            await runSingleAgent(
+              agent,
+              "사용자의 메시지와 앞서 나온 다른 AI들의 답변을 읽고, 네 성격에 맞게 자연스럽게 반응하고 답하라. 앞선 AI의 말에 반박하거나 가볍게 놀려도 좋다."
+            );
+          }
+        } else {
+          // 회의 모드: 1) 각자 의견 -> 2) 반박 -> 3) 결론 도출
+          addMessage({ role: "system", text: "📋 1단계: 각자 의견 제시" });
+          for (const agent of targets) {
+            await runSingleAgent(
+              agent,
+              `회의 주제 "${text}"에 대해 네 역할과 성격 관점에서 핵심 의견을 제시하라.`,
+              "의견"
+            );
+          }
+
+          if (targets.filter(a => hasKey(a.id)).length > 1) {
+            addMessage({ role: "system", text: "🔥 2단계: 상호 반박 및 보완" });
+            for (const agent of targets) {
+              await runSingleAgent(
+                agent,
+                "다른 AI들이 낸 의견을 읽고, 동의하는 점보다 허점이나 부족한 점을 콕 집어 반박하거나 보완하라. 유쾌하게 놀리는 것도 좋다.",
+                "반박"
+              );
+            }
+          }
+
+          addMessage({ role: "system", text: "✅ 3단계: 결론 도출" });
+          const moderator = hasKey("pickle") ? AGENTS[0] : targets.find(a => hasKey(a.id));
+          if (moderator) {
+            await runSingleAgent(
+              moderator,
+              `지금까지 나온 의견과 반박을 모두 종합해서 "${text}"에 대한 최종 결론과 실행 방안을 명확하게 정리해 발표하라.`,
+              "결론 도출"
+            );
+          }
+        }
+      } finally {
+        setBusy(false);
+      }
+    }
+
+    function openKeysModal() {
+      document.getElementById("pickleProvider").value = state.pickleProvider;
+      document.getElementById("key_pickle").value = state.keys.pickle || "";
+      document.getElementById("key_gemini").value = state.keys.gemini || "";
+      document.getElementById("key_muse").value = state.keys.muse || "";
+      document.getElementById("key_chatgpt").value = state.keys.chatgpt || "";
+      document.getElementById("timeoutSec").value = state.timeoutSec;
+      document.getElementById("keysModal").classList.add("open");
+    }
+
+    function closeKeysModal() {
+      document.getElementById("keysModal").classList.remove("open");
+    }
+
+    function openUsageModal() {
+      const tbody = document.getElementById("usageBody");
+      tbody.innerHTML = "";
+      let totalCalls = 0;
+      let totalCost = 0;
+      for (const a of AGENTS) {
+        const u = state.usage[a.id] || { calls: 0, cost: 0 };
+        totalCalls += u.calls;
+        totalCost += u.cost;
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td>${a.avatar} <strong>${a.name}</strong> <span class="notice">(${getAgentModel(a)})</span></td>
+          <td class="num">${u.calls}회</td>
+          <td class="num">$${u.cost.toFixed(4)}</td>
+        `;
+        tbody.appendChild(tr);
+      }
+      const totalRow = document.createElement("tr");
+      totalRow.innerHTML = `
+        <td><strong>합계</strong></td>
+        <td class="num"><strong>${totalCalls}회</strong></td>
+        <td class="num"><strong>$${totalCost.toFixed(4)}</strong></td>
+      `;
+      tbody.appendChild(totalRow);
+      document.getElementById("usageModal").classList.add("open");
+    }
+
+    // Event bindings
+    document.getElementById("btnKeys").addEventListener("click", openKeysModal);
+    document.getElementById("closeKeysModal").addEventListener("click", closeKeysModal);
+    document.getElementById("btnSaveKeys").addEventListener("click", () => {
+      state.pickleProvider = document.getElementById("pickleProvider").value;
+      state.keys = {
+        pickle: document.getElementById("key_pickle").value.trim(),
+        gemini: document.getElementById("key_gemini").value.trim(),
+        muse: document.getElementById("key_muse").value.trim(),
+        chatgpt: document.getElementById("key_chatgpt").value.trim()
+      };
+      state.timeoutSec = Math.min(120, Math.max(5, Number(document.getElementById("timeoutSec").value) || 25));
+      saveState(STORAGE_KEYS.pickleProvider, state.pickleProvider);
+      saveState(STORAGE_KEYS.apiKeys, state.keys);
+      saveState(STORAGE_KEYS.timeoutSec, String(state.timeoutSec));
+      resetAgentStatuses();
+      renderStatusBar();
+      closeKeysModal();
+      if (storageBlocked) {
+        addMessage({ role: "system", text: "⚠️ 현재 뷰어에서는 브라우저 저장소가 제한되어 이번 창이 열려 있는 동안만 키가 유지됩니다." });
+      }
+    });
+
+    document.getElementById("btnResetKeys").addEventListener("click", () => {
+      state.keys = { pickle: "", gemini: "", muse: "", chatgpt: "" };
+      saveState(STORAGE_KEYS.apiKeys, state.keys);
+      resetAgentStatuses();
+      renderStatusBar();
+      openKeysModal();
+    });
+
+    document.getElementById("btnUsage").addEventListener("click", openUsageModal);
+    document.getElementById("closeUsageModal").addEventListener("click", () => {
+      document.getElementById("usageModal").classList.remove("open");
+    });
+    document.getElementById("btnResetUsage").addEventListener("click", () => {
+      state.usage = {
+        pickle: { calls: 0, cost: 0 },
+        gemini: { calls: 0, cost: 0 },
+        muse: { calls: 0, cost: 0 },
+        chatgpt: { calls: 0, cost: 0 }
+      };
+      saveState(STORAGE_KEYS.usage, state.usage);
+      openUsageModal();
+    });
+
+    document.getElementById("btnTheme").addEventListener("click", () => {
+      state.theme = state.theme === "dark" ? "light" : "dark";
+      saveState(STORAGE_KEYS.theme, state.theme);
+      applyTheme();
+    });
+
+    document.getElementById("btnClear").addEventListener("click", () => {
+      document.getElementById("clearModal").classList.add("open");
+    });
+    document.getElementById("cancelClear").addEventListener("click", () => {
+      document.getElementById("clearModal").classList.remove("open");
+    });
+    document.getElementById("confirmClear").addEventListener("click", () => {
+      state.messages = [];
+      saveState(STORAGE_KEYS.messages, state.messages);
+      resetAgentStatuses();
+      renderStatusBar();
+      renderMessages();
+      document.getElementById("clearModal").classList.remove("open");
+    });
+
+    document.querySelectorAll(".tab-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        if (state.isBusy) return;
+        state.mode = btn.dataset.mode;
+        document.querySelectorAll(".tab-btn").forEach(b => b.classList.toggle("active", b === btn));
+        if (state.messages.length === 0) renderMessages();
+      });
+    });
+
+    document.getElementById("btnSend").addEventListener("click", handleSend);
+    document.getElementById("messageInput").addEventListener("keydown", e => {
+      if (e.key === "Enter" && !e.shiftKey) {
+        e.preventDefault();
+        handleSend();
+      }
+    });
+
+    // Init
+    applyTheme();
+    resetAgentStatuses();
+    renderStatusBar();
+    renderMessages();
+  </script>
+</body>
+</html>
